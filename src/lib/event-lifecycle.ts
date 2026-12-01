@@ -145,18 +145,20 @@ export function mergeReviewedEvents(previous: Event, next: Event): Event {
   const nextTime = timestamp(next.reviewedAt) ? Date.parse(next.reviewedAt) : -Infinity;
   if (previousTime !== -Infinity) {
     const nextFields = next.reviewedFields ?? REVIEW_FIELDS;
-    const changedDay =
-      nextTime > previousTime &&
-      ((nextFields.includes("lifecycle") &&
-        next.lifecycle?.replacementDate !== previous.lifecycle?.replacementDate) ||
-        (nextFields.includes("startDate") && next.startDate !== previous.startDate));
-    const previousFields = (previous.reviewedFields ?? REVIEW_FIELDS).filter(
-      (key) => !(key === "endDate" && changedDay && !nextFields.includes("endDate")),
-    );
     const fieldTime = (event: Event, key: ReviewField, fallback: number) => {
       const at = event.reviewedTimes?.[key];
       return at && timestamp(at) ? Date.parse(at) : fallback;
     };
+    const newerField = (key: ReviewField) =>
+      nextFields.includes(key) &&
+      fieldTime(next, key, nextTime) > fieldTime(previous, key, previousTime);
+    const changedDay =
+      (newerField("lifecycle") &&
+        next.lifecycle?.replacementDate !== previous.lifecycle?.replacementDate) ||
+      (newerField("startDate") && next.startDate !== previous.startDate);
+    const previousFields = (previous.reviewedFields ?? REVIEW_FIELDS).filter(
+      (key) => !(key === "endDate" && changedDay && !nextFields.includes("endDate")),
+    );
     const times: NonNullable<Event["reviewedTimes"]> = {};
     for (const key of previousFields) {
       const previousAt = fieldTime(previous, key, previousTime);
