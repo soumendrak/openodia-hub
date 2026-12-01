@@ -23,7 +23,20 @@ drive /models "fill:Search models, authors, tags… [/]=fixture-no-match-93817" 
 drive /datasets "fill:Search datasets, authors, tags… [/]=fixture-no-match-93817" "expect:No datasets match" "fill:Search datasets, authors, tags… [/]=" "expect:10M < n < 100M rows"
 ```
 
-Each page keeps its own search state. The screenshots show the `No projects`, `No models` or `No datasets match "fixture-no-match-93817".` message and then the result grid again. Featured cards stay on screen while searching, so the `/models` and `/datasets` checks look for grid-only text: the `Showing 2 of 2 models` count and a dataset's `10M < n < 100M rows` size. The placeholder contains a Unicode ellipsis, so copy it exactly. The task filter dialogs on `/models` and `/datasets` need a Playwright script; `test/e2e/flows.spec.ts` shows the locators.
+Each page keeps its own search state. The screenshots show the `No projects`, `No models` or `No datasets match "fixture-no-match-93817".` message and then the result grid again. Featured cards stay on screen while searching, so the `/models` and `/datasets` checks look for grid-only text: the `Showing 2 of 2 models` count and a dataset's `10M < n < 100M rows` size. The placeholder contains a Unicode ellipsis, so copy it exactly.
+
+### Task filter
+
+```bash
+drive /models "click:Filter by Task" "click:Fill mask (1)" "expect:Filtering by" "expect:Showing 1 of 1 models" "click:Remove filter Fill mask" "expect:Showing 2 of 2 models"
+drive /datasets "click:Filter by Task" "click:Text Generation (2)" "expect:Filtering by" "click:Filter by Size" "click:10M < n < 100M (1)" "expect:Showing 1 of 1 datasets" "click:Remove filter 10M < n < 100M" "expect:Showing 2 of 2 datasets"
+```
+
+The `Filter by Task` button opens a dialog. Each option in it is a button named `<label> (<count>)`. A chosen option adds a `Filtering by` row with one removable chip per filter, and the grid count changes. Copy each of those names from the screen, including letter case. Playwright name matching ignores case, so a drifted label still passes.
+
+On `/models`, `Fill mask` leaves one of two models. Removing its chip brings both back.
+
+Both fixture datasets share the task `Text Generation`, so that task alone does not narrow `/datasets`. The `Filtering by` step proves the task registered. The size `10M < n < 100M` belongs to one dataset only, so adding it narrows the grid to `Showing 1 of 1 datasets`.
 
 ## Language
 
