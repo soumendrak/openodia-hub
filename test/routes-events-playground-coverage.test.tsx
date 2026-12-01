@@ -21,7 +21,7 @@ type InfiniteQueryOptions = {
   getNextPageParam: (lastPage: LiveEventsPage, allPages: unknown[]) => number | undefined;
 };
 
-const dataFixture = vi.hoisted(() => ({ events: [] as Event[] }));
+const dataFixture = vi.hoisted(() => ({ events: [] as Event[], complete: false }));
 
 const infiniteHarness = vi.hoisted(() => ({
   data: undefined as { pages: LiveEventsPage[] } | undefined,
@@ -67,7 +67,7 @@ vi.mock("@tanstack/react-router", async () => {
     ),
     createFileRoute: (_path: string) => (options: Record<string, unknown>) => ({
       options,
-      useLoaderData: () => ({ events: dataFixture.events }),
+      useLoaderData: () => ({ events: dataFixture.events, complete: dataFixture.complete }),
       useSearch: () =>
         React.useSyncExternalStore(
           (listener) => {
@@ -209,6 +209,7 @@ const FAR_FUTURE: Event = {
 
 beforeEach(() => {
   dataFixture.events = [];
+  dataFixture.complete = false;
   infiniteHarness.data = undefined;
   infiniteHarness.hasNextPage = false;
   infiniteHarness.isFetchingNextPage = false;
@@ -265,6 +266,49 @@ describe("events.tsx", () => {
     const initial = await EventsRouteAny.options.loader();
     expect(initial.events).toHaveLength(PAST_2020.length);
     expect(globalThis.fetch).not.toHaveBeenCalled();
+  });
+  it.each([
+    ["d1", true],
+    ["scrape", false],
+  ])("marks the server data complete only for a %s snapshot", async (source, complete) => {
+    const sources = await import("../src/lib/sources/events");
+    const load = vi
+      .spyOn(sources, "loadReviewedEventCollection")
+      .mockResolvedValue({ events: PAST_2020, sources: [], partial: false, source } as never);
+    const initial = await EventsRouteAny.options.loader();
+    load.mockRestore();
+    expect(initial).toEqual({ events: PAST_2020, complete });
+  });
+  it.each([
+    ["with no complete server data", false, true],
+    ["with complete server data", true, false],
+  ])("shows the load-more control %s only when it can add events", (_, complete, shown) => {
+    dataFixture.complete = complete;
+    infiniteHarness.data = { pages: [{ events: [PAST_2020[0]], total: 40, nextCursor: "2" }] };
+    infiniteHarness.hasNextPage = true;
+    render(<EventsRouteAny.options.component />);
+    expect(screen.queryAllByRole("button", { name: /Load more/ })).toHaveLength(shown ? 1 : 0);
+  });
+  it("hides the recovery load-more link when the server data is complete", () => {
+    dataFixture.complete = true;
+    routeHarness.search = { sort: "oldest" };
+    queryHarness.isError = true;
+    infiniteHarness.hasNextPage = true;
+    render(<EventsRouteAny.options.component />);
+    expect(screen.queryByRole("button", { name: "Load more events" })).not.toBeInTheDocument();
+  });
+  it("does not fetch a duplicate-only page when the server data is complete", () => {
+    dataFixture.events = PAST_2020;
+    dataFixture.complete = true;
+    infiniteHarness.data = {
+      pages: [
+        { events: [PAST_2020[0]], total: 2, nextCursor: "2" },
+        { events: [PAST_2020[1]], total: 2, nextCursor: "3" },
+      ],
+    };
+    infiniteHarness.hasNextPage = true;
+    render(<EventsRouteAny.options.component />);
+    expect(infiniteHarness.fetchNextPage).not.toHaveBeenCalled();
   });
   it("keeps cancellations and unresolved postponements visible outside active and past recommendations", () => {
     const proof = { evidenceUrl: "https://example.com/official", verifiedAt: "2026-10-12" };

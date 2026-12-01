@@ -27,7 +27,8 @@ import {
 
 const getInitialEvents = createServerFn({ method: "GET" }).handler(async () => {
   const { loadReviewedEventCollection } = await import("../lib/sources/events");
-  return { events: (await loadReviewedEventCollection(false)).events };
+  const { events, source } = await loadReviewedEventCollection(false);
+  return { events, complete: source === "d1" };
 });
 
 export const Route = createFileRoute("/events")({
@@ -238,7 +239,8 @@ const getEventMonthName = (e: Event): string => {
 };
 
 function EventsPage() {
-  const initialEvents = Route.useLoaderData()?.events ?? events;
+  const loaderData = Route.useLoaderData();
+  const initialEvents = loaderData?.events ?? events;
   const routeSearch = parseEventArchiveSearch(Route.useSearch());
   const [draftQuery, setDraftQuery] = useState(routeSearch.q ?? "");
   useEffect(() => setDraftQuery(routeSearch.q ?? ""), [routeSearch.q]);
@@ -284,7 +286,7 @@ function EventsPage() {
     data: liveData,
     isError: liveSourceError,
     fetchNextPage,
-    hasNextPage,
+    hasNextPage: apiHasNextPage,
     isFetchingNextPage,
     isFetchNextPageError,
   } = useInfiniteQuery({
@@ -325,6 +327,7 @@ function EventsPage() {
     retry: 1,
   });
 
+  const hasNextPage = apiHasNextPage && !loaderData?.complete;
   const loadedEvents = liveData?.pages.flatMap((p) => p.events) ?? [];
   // API pages include the bundled curated archive. A Load More page holding only
   // bundled events adds nothing visible, so continue to the next page for the user.
