@@ -715,4 +715,73 @@ describe("per-field review timestamps", () => {
     );
     expect(merged.lifecycle?.state).toBe("cancelled");
   });
+  it("keeps the old start day when the new record-wide review is newer but the start field is older", () => {
+    const previous = {
+      ...event,
+      reviewedAt: "2026-10-10T00:00:00Z",
+      reviewedFields: ["startDate", "endDate"],
+      reviewedTimes: {
+        startDate: "2026-10-12T00:00:00.000Z",
+        endDate: "2026-10-12T00:00:00.000Z",
+      },
+    } as Event;
+    const next = {
+      ...event,
+      startDate: "2027-02-01",
+      endDate: undefined,
+      reviewedAt: "2026-10-13T00:00:00Z",
+      reviewedFields: ["startDate"],
+      reviewedTimes: { startDate: "2026-10-11T00:00:00.000Z" },
+    } as Event;
+    const merged = mergeReviewedEvents(previous, next);
+    expect(merged.startDate).toBe(event.startDate);
+    expect(merged.reviewedFields).toContain("endDate");
+    expect(normalizeEventDates(merged).endDate).toBe(event.endDate);
+  });
+  it("does not treat a start day change as a changed day when the new review did not cover startDate", () => {
+    const previous = {
+      ...event,
+      reviewedAt: "2026-10-10T00:00:00Z",
+      reviewedFields: ["startDate", "endDate", "lifecycle"],
+      reviewedTimes: {
+        startDate: "2026-10-10T00:00:00.000Z",
+        endDate: "2026-10-10T00:00:00.000Z",
+        lifecycle: "2026-10-10T00:00:00.000Z",
+      },
+    } as Event;
+    const next = {
+      ...event,
+      startDate: "2027-02-01",
+      endDate: undefined,
+      reviewedAt: "2026-10-13T00:00:00Z",
+      reviewedFields: ["lifecycle"],
+      reviewedTimes: { lifecycle: "2026-10-13T00:00:00.000Z" },
+    } as Event;
+    const merged = mergeReviewedEvents(previous, next);
+    expect(merged.startDate).toBe(event.startDate);
+    expect(merged.reviewedFields).toContain("endDate");
+  });
+  it("falls back to the record-wide review time when the new start field time is invalid", () => {
+    const previous = {
+      ...event,
+      reviewedAt: "2026-10-10T00:00:00Z",
+      reviewedFields: ["startDate", "endDate"],
+      reviewedTimes: {
+        startDate: "2026-10-10T00:00:00.000Z",
+        endDate: "2026-10-10T00:00:00.000Z",
+      },
+    } as Event;
+    const next = {
+      ...event,
+      startDate: "2027-02-01",
+      endDate: undefined,
+      reviewedAt: "2026-10-13T00:00:00Z",
+      reviewedFields: ["startDate"],
+      reviewedTimes: { startDate: "bad" },
+    } as Event;
+    const merged = mergeReviewedEvents(previous, next);
+    expect(merged.startDate).toBe("2027-02-01");
+    expect(merged.reviewedFields).not.toContain("endDate");
+    expect(normalizeEventDates(merged).endDate).toBeUndefined();
+  });
 });
