@@ -21,7 +21,11 @@ type InfiniteQueryOptions = {
   getNextPageParam: (lastPage: LiveEventsPage, allPages: unknown[]) => number | undefined;
 };
 
-const dataFixture = vi.hoisted(() => ({ events: [] as Event[], complete: false }));
+const dataFixture = vi.hoisted(() => ({
+  events: [] as Event[],
+  bundled: undefined as Event[] | undefined,
+  complete: false,
+}));
 
 const infiniteHarness = vi.hoisted(() => ({
   data: undefined as { pages: LiveEventsPage[] } | undefined,
@@ -108,7 +112,7 @@ vi.mock("../src/lib/jsonld", () => ({
 
 vi.mock("../src/data/events", () => ({
   get events() {
-    return dataFixture.events;
+    return dataFixture.bundled ?? dataFixture.events;
   },
 }));
 
@@ -209,6 +213,7 @@ const FAR_FUTURE: Event = {
 
 beforeEach(() => {
   dataFixture.events = [];
+  dataFixture.bundled = undefined;
   dataFixture.complete = false;
   infiniteHarness.data = undefined;
   infiniteHarness.hasNextPage = false;
@@ -309,6 +314,23 @@ describe("events.tsx", () => {
     infiniteHarness.hasNextPage = true;
     render(<EventsRouteAny.options.component />);
     expect(infiniteHarness.fetchNextPage).not.toHaveBeenCalled();
+  });
+  it("hides load-more on the last API page without complete server data", () => {
+    dataFixture.complete = false;
+    infiniteHarness.data = { pages: [{ events: [PAST_2020[0]], total: 1 }] };
+    infiniteHarness.hasNextPage = false;
+    render(<EventsRouteAny.options.component />);
+    expect(screen.queryAllByRole("button", { name: /Load more/ })).toHaveLength(0);
+  });
+  it("lists every complete server event that no API page holds", () => {
+    dataFixture.bundled = [];
+    dataFixture.events = PAST_2020;
+    dataFixture.complete = true;
+    infiniteHarness.data = { pages: [{ events: [], total: 4, nextCursor: "2" }] };
+    infiniteHarness.hasNextPage = true;
+    render(<EventsRouteAny.options.component />);
+    for (const event of PAST_2020)
+      expect(screen.getAllByText(event.title).length).toBeGreaterThan(0);
   });
   it("keeps cancellations and unresolved postponements visible outside active and past recommendations", () => {
     const proof = { evidenceUrl: "https://example.com/official", verifiedAt: "2026-10-12" };
