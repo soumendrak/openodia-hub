@@ -107,14 +107,17 @@ describe("searchDocuments properties", () => {
   ): SearchDocument[] => {
     const kinds = [...allowed, ...blocked];
     return kinds.flatMap((kind) =>
-      [0, 1].map((n) => ({
-        id: `${kind}-${n}`,
-        kind,
-        title: `${query} ${kind} ${n}`,
-        summary: "",
-        url: "https://example.org/x",
-        keywords: [],
-      })),
+      [0, 1].map((n) => {
+        const titleHit = kind === allowed[0] && n === 0;
+        return {
+          id: `${kind}-${n}`,
+          kind,
+          title: titleHit ? `${query} ${kind} ${n}` : "placeholder",
+          summary: titleHit || n === 1 ? "" : query,
+          url: "https://example.org/x",
+          keywords: titleHit || n === 0 ? [] : [query],
+        };
+      }),
     );
   };
 
@@ -123,8 +126,8 @@ describe("searchDocuments properties", () => {
       fc.property(
         word,
         fc.uniqueArray(fc.constantFrom(...KINDS), { minLength: 2, maxLength: 4 }),
-        fc.integer({ min: 1, max: 3 }),
-        fc.integer({ min: 1, max: 2 }),
+        fc.integer({ min: 2, max: 3 }),
+        fc.integer({ min: 2, max: 2 }),
         (query, kinds, limit, perKindLimit) => {
           const allowed = kinds.slice(0, Math.ceil(kinds.length / 2));
           const blocked = kinds.slice(allowed.length);
@@ -152,7 +155,10 @@ describe("searchDocuments properties", () => {
             expect(results.filter((r) => r.kind === kind).length).toBeLessThanOrEqual(perKindLimit);
           }
           const scores = results.map((r) => r.score);
+          expect(results.length).toBeGreaterThan(1);
+          expect(new Set(scores).size).toBeGreaterThan(1);
           expect([...scores].sort((x, y) => y - x)).toEqual(scores);
+          expect(scores[0]!).toBeGreaterThan(scores[scores.length - 1]!);
         },
       ),
       {
