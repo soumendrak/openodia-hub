@@ -123,21 +123,37 @@ describe("parseEventDateRange properties", () => {
     );
   });
 
-  it.fails(
-    "never ends a range before it starts when it crosses the new year (counterexample: 28 Dec - 3 Jan 2026)",
-    () => {
-      fc.assert(
-        fc.property(year, month, month, dayOfMonth, dayOfMonth, (y, m1, m2, d1, d2) => {
-          fc.pre(m1 > m2);
-          fc.pre(d1 <= daysInMonth(y, m1) && d2 <= daysInMonth(y, m2));
-          const range = parseEventDateRange(
-            `${d1} ${MONTHS[m1]} - ${d2} ${MONTHS[m2]} ${y}`,
-            String(y),
-          );
-          expect(range.start!.getTime()).toBeLessThanOrEqual(range.end!.getTime());
-        }),
-        { numRuns: 300, examples: [[2026, 11, 0, 28, 3]] },
-      );
-    },
-  );
+  it("puts the end of a range that crosses the new year in the year after the event year", () => {
+    fc.assert(
+      fc.property(year, month, month, dayOfMonth, dayOfMonth, (y, m1, m2, d1, d2) => {
+        fc.pre(m1 > m2);
+        fc.pre(d1 <= daysInMonth(y, m1) && d2 <= daysInMonth(y + 1, m2));
+        const range = parseEventDateRange(
+          `${d1} ${MONTHS[m1]} - ${d2} ${MONTHS[m2]} ${y}`,
+          String(y),
+        );
+        expect(range.start!.getTime()).toBeLessThanOrEqual(range.end!.getTime());
+        expect(range.start!.getFullYear()).toBe(y);
+        expect(range.end!.getFullYear()).toBe(y + 1);
+        expect([range.start!.getMonth(), range.start!.getDate()]).toEqual([m1, d1]);
+        expect([range.end!.getMonth(), range.end!.getDate()]).toEqual([m2, d2]);
+      }),
+      { numRuns: 300, examples: [[2026, 11, 0, 28, 3]] },
+    );
+  });
+
+  it("keeps a range inside the stated year when both ends are in the same month", () => {
+    fc.assert(
+      fc.property(year, month, dayOfMonth, dayOfMonth, (y, m, d1, d2) => {
+        fc.pre(d1 <= d2 && d2 <= daysInMonth(y, m));
+        const range = parseEventDateRange(
+          `${d1} ${MONTHS[m]} - ${d2} ${MONTHS[m]} ${y}`,
+          String(y),
+        );
+        expect(range.start!.getFullYear()).toBe(y);
+        expect(range.end!.getFullYear()).toBe(y);
+      }),
+      { numRuns: 300 },
+    );
+  });
 });

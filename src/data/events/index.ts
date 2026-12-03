@@ -188,9 +188,10 @@ export function parseEventDateRange(
       const eDayPart = eParts.find((p) => /^\d+/.test(p) && parseInt(p, 10) < 1000);
       const eDay = eDayPart ? parseInt(eDayPart, 10) : 1;
 
+      const endYear = sMonth.val > eMonth.val ? parsedYear + 1 : parsedYear;
       return {
         start: new Date(parsedYear, sMonth.val, sDay),
-        end: new Date(parsedYear, eMonth.val, eDay),
+        end: new Date(endYear, eMonth.val, eDay),
       };
     }
   }
