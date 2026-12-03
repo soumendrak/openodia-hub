@@ -78,36 +78,111 @@ describe("eventUrlKey properties", () => {
     );
   });
 
-  it.fails(
-    "gives the same key when applied to its own output for text that is not a URL (counterexample: 'a/ #b')",
-    () => {
-      fc.assert(
-        fc.property(fc.string({ maxLength: 12 }), (text) => {
-          expect(keyOf(keyOf(text))).toBe(keyOf(text));
-        }),
-        { numRuns: 1000, examples: [["a/ #b"]] },
-      );
-    },
-  );
+  it("gives the same key when applied to its own output for text that is not a URL ('a/ #b')", () => {
+    const pieces = fc
+      .array(fc.constantFrom("a", "b", "/", " ", "#", "?", "\n", "\t", ".", "https://", "a.b"), {
+        maxLength: 10,
+      })
+      .map((parts) => parts.join(""));
+    fc.assert(
+      fc.property(fc.oneof(fc.string({ maxLength: 12 }), pieces), (text) => {
+        expect(keyOf(keyOf(text))).toBe(keyOf(text));
+      }),
+      { numRuns: 1000, examples: [["a/ #b"], ["https://a #"]] },
+    );
+  });
 
-  it.fails(
-    "strips every cohost suffix, so two stacked suffixes give the same key as none (counterexample: /cohost-a/cohost-b)",
-    () => {
-      fc.assert(
-        fc.property(slug, slug, slug, (id, first, second) => {
+  it("strips every cohost suffix after the id, so stacked suffixes give the same key as none, also for ids that start with cohost-", () => {
+    const eventId = fc.oneof(
+      slug,
+      slug.map((value) => `cohost-${value}`),
+    );
+    fc.assert(
+      fc.property(
+        eventId,
+        fc.array(
+          fc.tuple(
+            fc.constantFrom("/", "//"),
+            fc.constantFrom("cohost-", "Cohost-", "COHOST-"),
+            slug,
+          ),
+          { minLength: 1, maxLength: 3 },
+        ),
+        fc.constantFrom("", "/", "//"),
+        (id, chapters, trailing) => {
           const base = `https://gdg.community.dev/events/details/${id}`;
-          expect(keyOf(`${base}/cohost-${first}/cohost-${second}`)).toBe(keyOf(base));
-        }),
-        {
-          numRuns: 200,
-          examples: [
-            ["x", "a", "b"],
-            ["cohost-a", "b", "c"],
-          ],
+          const stacked = `${base}${chapters.map(([gap, prefix, chapter]) => `${gap}${prefix}${chapter}`).join("")}${trailing}`;
+          expect(keyOf(stacked)).toBe(keyOf(base));
+          expect(keyOf(base)).toBe(base);
         },
-      );
-    },
-  );
+      ),
+      {
+        numRuns: 300,
+        examples: [
+          [
+            "x",
+            [
+              ["/", "cohost-", "a"],
+              ["/", "cohost-", "b"],
+            ],
+            "",
+          ],
+          [
+            "cohost-a",
+            [
+              ["/", "COHOST-", "b"],
+              ["//", "cohost-", "c"],
+            ],
+            "//",
+          ],
+        ],
+      },
+    );
+  });
+
+  it("keeps a cohost segment that sits in the middle of the path", () => {
+    expect(keyOf("https://gdg.community.dev/events/details/x/cohost-a/y")).toBe(
+      "https://gdg.community.dev/events/details/x/cohost-a/y",
+    );
+    fc.assert(
+      fc.property(slug, slug, slug, (id, chapter, after) => {
+        const url = `https://gdg.community.dev/events/details/${id}/cohost-${chapter}/${after}`;
+        expect(keyOf(url)).toBe(url);
+      }),
+      { numRuns: 300, examples: [["x", "a", "y"]] },
+    );
+  });
+
+  it("keeps a bare cohost- segment at the end of the path", () => {
+    expect(keyOf("https://gdg.community.dev/events/details/x/cohost-")).toBe(
+      "https://gdg.community.dev/events/details/x/cohost-",
+    );
+    fc.assert(
+      fc.property(slug, fc.constantFrom("", "/"), (id, trailing) => {
+        const bare = `https://gdg.community.dev/events/details/${id}/cohost-`;
+        expect(keyOf(`${bare}${trailing}`)).toBe(bare);
+      }),
+      { numRuns: 300, examples: [["x", ""]] },
+    );
+  });
+
+  it("strips a trailing cohost suffix when /events/details is not at the start of the path", () => {
+    expect(keyOf("https://gdg.community.dev/chapter/events/details/cohost-a")).toBe(
+      "https://gdg.community.dev/chapter/events/details",
+    );
+    fc.assert(
+      fc.property(
+        fc.array(slug, { minLength: 1, maxLength: 2 }),
+        slug,
+        fc.constantFrom("", "/"),
+        (prefix, chapter, trailing) => {
+          const head = `https://gdg.community.dev/${prefix.join("/")}/events/details`;
+          expect(keyOf(`${head}/cohost-${chapter}${trailing}`)).toBe(head);
+        },
+      ),
+      { numRuns: 300, examples: [[["chapter"], "a", ""]] },
+    );
+  });
 });
 
 describe("dedupeEventsByUrl properties", () => {
