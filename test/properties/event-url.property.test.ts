@@ -2,7 +2,9 @@ import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { dedupeEventsByUrl, eventUrlKey } from "../../src/lib/event-url";
 
-const slug = fc.stringMatching(/^[a-z0-9][a-z0-9-]{0,12}$/);
+const slug = fc
+  .stringMatching(/^[a-z0-9][a-z0-9-]{0,12}$/)
+  .filter((value) => !value.startsWith("cohost-"));
 const queryKey = fc.constantFrom(
   "a",
   "b",
@@ -48,15 +50,17 @@ describe("eventUrlKey properties", () => {
   });
 
   it("ignores the order of query parameters", () => {
+    const uniqueQuery = fc.uniqueArray(fc.tuple(queryKey, fc.stringMatching(/^[a-z0-9]{0,4}$/)), {
+      selector: ([name]) => name,
+      maxLength: 4,
+    });
     fc.assert(
-      fc.property(slug, query, fc.nat(), (id, params, rotate) => {
+      fc.property(slug, uniqueQuery, fc.nat(), (id, params, rotate) => {
         const shift = params.length ? rotate % params.length : 0;
         const rotated = [...params.slice(shift), ...params.slice(0, shift)];
         const build = (list: typeof params) =>
           `https://example.org/${id}${list.length ? `?${list.map(([k, v]) => `${k}=${v}`).join("&")}` : ""}`;
-        const sorted = (list: typeof params) =>
-          [...list].sort(([a, x], [b, y]) => a.localeCompare(b) || x.localeCompare(y));
-        expect(keyOf(build(sorted(rotated)))).toBe(keyOf(build(sorted(params))));
+        expect(keyOf(build(rotated))).toBe(keyOf(build(params)));
       }),
       { numRuns: 300 },
     );
@@ -82,7 +86,13 @@ describe("eventUrlKey properties", () => {
           const base = `https://gdg.community.dev/events/details/${id}`;
           expect(keyOf(`${base}/cohost-${first}/cohost-${second}`)).toBe(keyOf(base));
         }),
-        { numRuns: 200, examples: [["x", "a", "b"]] },
+        {
+          numRuns: 200,
+          examples: [
+            ["x", "a", "b"],
+            ["cohost-a", "b", "c"],
+          ],
+        },
       );
     },
   );
