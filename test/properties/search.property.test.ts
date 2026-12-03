@@ -112,7 +112,7 @@ describe("searchDocuments properties", () => {
     fc.assert(
       fc.property(doc, doc, (target, other) => {
         fc.pre(target.id !== other.id);
-        const decoy = { ...other, title: "zzzzzz", keywords: [], summary: target.title };
+        const decoy = { ...other, title: "000", keywords: [], summary: target.title };
         const results = searchDocuments([decoy, target], target.title);
         expect(results[0]?.id).toBe(target.id);
         expect(scoreSearchDocument(target, target.title)).toBeGreaterThan(
