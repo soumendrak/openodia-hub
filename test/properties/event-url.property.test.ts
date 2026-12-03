@@ -139,6 +139,50 @@ describe("eventUrlKey properties", () => {
       },
     );
   });
+
+  it("keeps a cohost segment that sits in the middle of the path", () => {
+    expect(keyOf("https://gdg.community.dev/events/details/x/cohost-a/y")).toBe(
+      "https://gdg.community.dev/events/details/x/cohost-a/y",
+    );
+    fc.assert(
+      fc.property(slug, slug, slug, (id, chapter, after) => {
+        const url = `https://gdg.community.dev/events/details/${id}/cohost-${chapter}/${after}`;
+        expect(keyOf(url)).toBe(url);
+      }),
+      { numRuns: 300, examples: [["x", "a", "y"]] },
+    );
+  });
+
+  it("keeps a bare cohost- segment at the end of the path", () => {
+    expect(keyOf("https://gdg.community.dev/events/details/x/cohost-")).toBe(
+      "https://gdg.community.dev/events/details/x/cohost-",
+    );
+    fc.assert(
+      fc.property(slug, fc.constantFrom("", "/"), (id, trailing) => {
+        const bare = `https://gdg.community.dev/events/details/${id}/cohost-`;
+        expect(keyOf(`${bare}${trailing}`)).toBe(bare);
+      }),
+      { numRuns: 300, examples: [["x", ""]] },
+    );
+  });
+
+  it("strips a trailing cohost suffix when /events/details is not at the start of the path", () => {
+    expect(keyOf("https://gdg.community.dev/chapter/events/details/cohost-a")).toBe(
+      "https://gdg.community.dev/chapter/events/details",
+    );
+    fc.assert(
+      fc.property(
+        fc.array(slug, { minLength: 1, maxLength: 2 }),
+        slug,
+        fc.constantFrom("", "/"),
+        (prefix, chapter, trailing) => {
+          const head = `https://gdg.community.dev/${prefix.join("/")}/events/details`;
+          expect(keyOf(`${head}/cohost-${chapter}${trailing}`)).toBe(head);
+        },
+      ),
+      { numRuns: 300, examples: [[["chapter"], "a", ""]] },
+    );
+  });
 });
 
 describe("dedupeEventsByUrl properties", () => {
