@@ -112,7 +112,7 @@ describe("searchDocuments properties", () => {
         return {
           id: `${kind}-${n}`,
           kind,
-          title: titleHit ? `${query} ${kind} ${n}` : "placeholder",
+          title: titleHit ? `${query} ${kind} ${n}` : "000",
           summary: titleHit || n === 1 ? "" : query,
           url: "https://example.org/x",
           keywords: titleHit || n === 0 ? [] : [query],
