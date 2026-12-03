@@ -25,14 +25,37 @@ const item = (e: Input, now: Date) =>
   eventListSchema([e], now).itemListElement[0].item as Record<string, unknown>;
 
 describe("Event JSON-LD properties", () => {
-  it("emits a free offer exactly while the IST calendar day has not passed the event end", () => {
+  const freeFlag = fc.constantFrom(true, false, undefined);
+
+  it("emits a free offer exactly while the IST calendar day has not passed the event end, and only when the event is free", () => {
     fc.assert(
-      fc.property(instant, fc.integer({ min: -3, max: 3 }), (ms, shift) => {
+      fc.property(instant, fc.integer({ min: -3, max: 3 }), freeFlag, (ms, shift, free) => {
         const endDate = istDay(ms + shift * DAY_MS);
-        const offered = "offers" in item(base({ startDate: endDate, free: true }), new Date(ms));
-        expect(offered).toBe(endDate >= istDay(ms));
+        const offered = "offers" in item(base({ startDate: endDate, free }), new Date(ms));
+        expect(offered).toBe(free === true && endDate >= istDay(ms));
       }),
       { numRuns: 500 },
+    );
+  });
+
+  it("keeps a free offer on a later day of a multi-day event, and only when the event is free", () => {
+    fc.assert(
+      fc.property(
+        instant,
+        fc.integer({ min: 1, max: 10 }),
+        fc.integer({ min: 0, max: 10 }),
+        freeFlag,
+        (ms, daysBefore, daysAfter, free) => {
+          const startDate = istDay(ms - daysBefore * DAY_MS);
+          const endDate = istDay(ms + daysAfter * DAY_MS);
+          const today = istDay(ms);
+          expect(startDate < today).toBe(true);
+          expect(today <= endDate).toBe(true);
+          const offered = "offers" in item(base({ startDate, endDate, free }), new Date(ms));
+          expect(offered).toBe(free === true);
+        },
+      ),
+      { numRuns: 400 },
     );
   });
 
@@ -81,7 +104,7 @@ describe("Event JSON-LD properties", () => {
     );
   });
 
-  it("emits no offer unless the event is scheduled and registration is unreviewed or open", () => {
+  it("emits no offer unless the event is free, scheduled, and registration is unreviewed or open", () => {
     const lifecycle = fc.constantFrom("scheduled", "postponed", "cancelled");
     const registration = fc.constantFrom(
       undefined,
@@ -93,9 +116,9 @@ describe("Event JSON-LD properties", () => {
       "waitlist",
     );
     fc.assert(
-      fc.property(lifecycle, registration, (state, regState) => {
+      fc.property(lifecycle, registration, freeFlag, (state, regState, free) => {
         const e = base({
-          free: true,
+          free,
           lifecycle: {
             state,
             evidenceUrl: "https://example.org/e",
@@ -103,9 +126,9 @@ describe("Event JSON-LD properties", () => {
           },
           registration: regState && { state: regState },
         });
-        const expected = state === "scheduled" && (regState === undefined || regState === "open");
-        expect(offerAvailable(e)).toBe(expected);
-        expect("offers" in item(e, new Date(0))).toBe(expected);
+        const available = state === "scheduled" && (regState === undefined || regState === "open");
+        expect(offerAvailable(e)).toBe(available);
+        expect("offers" in item(e, new Date(0))).toBe(free === true && available);
       }),
     );
   });
