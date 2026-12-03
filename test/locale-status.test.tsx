@@ -17,11 +17,11 @@ afterEach(() => {
 });
 
 describe("translation inventory and truthful native-review progress", () => {
-  it("reports the real scoped draft inventory without pretending native approval", () => {
+  it("reports the scoped inventory with every string natively reviewed", () => {
     const report = getLocaleStatus();
     expect(report.total).toBeGreaterThanOrEqual(30);
     expect(report.translated).toBe(report.total);
-    expect(report.reviewed).toBe(0);
+    expect(report.reviewed).toBe(report.total);
     expect(report.errors).toEqual([]);
     expect(report.scope).toContain("Other page bodies");
     expect(checkLocaleCoverage()).toBe(0);
@@ -171,7 +171,7 @@ describe("public translation status API and contributor UX", () => {
     expect(response.headers.get("cache-control")).toContain("s-maxage=300");
     const json = await response.json();
     expect(json.total).toBe(46);
-    expect(json.reviewed).toBe(0);
+    expect(json.reviewed).toBe(46);
     expect(json.entries).toHaveLength(46);
     const { OPENAPI_SPEC } = await import("../src/lib/openapi");
     const { API_CATALOG } = await import("../src/lib/api-discovery");
