@@ -80,13 +80,15 @@ describe("eventUrlKey properties", () => {
 
   it("gives the same key when applied to its own output for text that is not a URL ('a/ #b')", () => {
     const pieces = fc
-      .array(fc.constantFrom("a", "b", "/", " ", "#", "?", "\n", "\t", "."), { maxLength: 10 })
+      .array(fc.constantFrom("a", "b", "/", " ", "#", "?", "\n", "\t", ".", "https://", "a.b"), {
+        maxLength: 10,
+      })
       .map((parts) => parts.join(""));
     fc.assert(
       fc.property(fc.oneof(fc.string({ maxLength: 12 }), pieces), (text) => {
         expect(keyOf(keyOf(text))).toBe(keyOf(text));
       }),
-      { numRuns: 1000, examples: [["a/ #b"]] },
+      { numRuns: 1000, examples: [["a/ #b"], ["https://a #"]] },
     );
   });
 
@@ -98,14 +100,18 @@ describe("eventUrlKey properties", () => {
     fc.assert(
       fc.property(
         eventId,
-        fc.array(fc.tuple(fc.constantFrom("cohost-", "Cohost-", "COHOST-"), slug), {
-          minLength: 1,
-          maxLength: 3,
-        }),
-        fc.boolean(),
+        fc.array(
+          fc.tuple(
+            fc.constantFrom("/", "//"),
+            fc.constantFrom("cohost-", "Cohost-", "COHOST-"),
+            slug,
+          ),
+          { minLength: 1, maxLength: 3 },
+        ),
+        fc.constantFrom("", "/", "//"),
         (id, chapters, trailing) => {
           const base = `https://gdg.community.dev/events/details/${id}`;
-          const stacked = `${base}${chapters.map(([prefix, chapter]) => `/${prefix}${chapter}`).join("")}${trailing ? "/" : ""}`;
+          const stacked = `${base}${chapters.map(([gap, prefix, chapter]) => `${gap}${prefix}${chapter}`).join("")}${trailing}`;
           expect(keyOf(stacked)).toBe(keyOf(base));
           expect(keyOf(base)).toBe(base);
         },
@@ -116,18 +122,18 @@ describe("eventUrlKey properties", () => {
           [
             "x",
             [
-              ["cohost-", "a"],
-              ["cohost-", "b"],
+              ["/", "cohost-", "a"],
+              ["/", "cohost-", "b"],
             ],
-            false,
+            "",
           ],
           [
             "cohost-a",
             [
-              ["COHOST-", "b"],
-              ["cohost-", "c"],
+              ["/", "COHOST-", "b"],
+              ["//", "cohost-", "c"],
             ],
-            true,
+            "//",
           ],
         ],
       },
