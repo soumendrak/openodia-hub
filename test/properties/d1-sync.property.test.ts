@@ -1,10 +1,18 @@
 import fc from "fast-check";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { CHAPTERS } from "../../src/routes/api/events";
+import { eventUrlKey } from "../../src/lib/event-url";
 import { UPSERT_SQL, syncEventsToD1, type D1Like } from "../../src/lib/events-store";
 
 const D1_MAX_BOUND_PARAMETERS = 100;
 const D1_FREE_QUERIES_PER_INVOCATION = 50;
+
+const fixtureUrl = (i: number) => {
+  const base = `https://gdg.community.dev/events/details/e-${i}`;
+  if (i % 3 === 0) return `${base}/`;
+  if (i % 3 === 1) return `${base}/cohost-x?utm_source=x`;
+  return `${base}?utm_source=x`;
+};
 
 const eventsPage = (count: number) =>
   `<script id="__NEXT_DATA__" type="application/json">${JSON.stringify({
@@ -15,7 +23,7 @@ const eventsPage = (count: number) =>
             results: Array.from({ length: count }, (_, i) => ({
               title: `Event ${i}`,
               start_date: "2031-01-01T10:00:00Z",
-              url: `https://gdg.community.dev/events/details/e-${i}`,
+              url: fixtureUrl(i),
             })),
             count,
             links: { next: null },
@@ -28,7 +36,7 @@ const eventsPage = (count: number) =>
 
 function recordingDb() {
   const binds: number[] = [];
-  const upsertUrls: string[] = [];
+  const upsertRows: { id: string; url: string }[] = [];
   let prepared = 0;
   const statement = (query: string) => {
     const self = {
@@ -36,7 +44,9 @@ function recordingDb() {
         binds.push(values.length);
         if (query === UPSERT_SQL) {
           const rows = JSON.parse(String(values[0])) as unknown[][];
-          for (const row of rows) upsertUrls.push(String(row[1]));
+          for (const row of rows) {
+            upsertRows.push({ id: String(row[0]), url: String(row[1]) });
+          }
         }
         return self;
       },
@@ -52,7 +62,7 @@ function recordingDb() {
     },
     batch: async () => ({}),
   };
-  return { db, binds, prepared: () => prepared, upsertUrls };
+  return { db, binds, prepared: () => prepared, upsertRows };
 }
 
 afterEach(() => {
@@ -69,13 +79,13 @@ async function syncWith(count: number) {
       return new Response(body, { status: 200 });
     }),
   );
-  const { db, binds, prepared, upsertUrls } = recordingDb();
+  const { db, binds, prepared, upsertRows } = recordingDb();
   const result = await syncEventsToD1(db);
   return {
     upserted: result.upserted,
     maxBound: Math.max(0, ...binds),
     prepared: prepared(),
-    upsertUrls,
+    upsertRows,
   };
 }
 
@@ -87,13 +97,14 @@ describe("syncEventsToD1 properties", () => {
     vi.spyOn(console, "error").mockImplementation(() => undefined);
     await fc.assert(
       fc.asyncProperty(fc.integer({ min: 0, max: 260 }), async (count) => {
-        const expectedUrls = Array.from(
-          { length: count },
-          (_, i) => `https://gdg.community.dev/events/details/e-${i}`,
-        );
+        const expectedRows = Array.from({ length: count }, (_, i) => {
+          const url = fixtureUrl(i);
+          return { id: eventUrlKey(url), url };
+        });
         const result = await syncWith(count);
         expect(result.upserted).toBe(count);
-        expect(result.upsertUrls).toEqual(expectedUrls);
+        expect(result.upsertRows).toEqual(expectedRows);
+        for (const row of expectedRows) expect(row.id).not.toBe(row.url);
       }),
       options,
     );
