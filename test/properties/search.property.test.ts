@@ -32,12 +32,15 @@ const doc = fc.record({
 const ODIA_SPELLINGS = ["ଓଡ଼ିଆ", "ଓଡିଆ", "ଓରିଆ", "Oriya", "ORIYA", "Odia"];
 
 describe("normalizeSearch properties", () => {
-  it("gives the same text when applied twice, for text without underscores", () => {
+  it("gives the same text when applied twice, for any text", () => {
     fc.assert(
       fc.property(
-        fc
-          .string({ unit: "binary", maxLength: 40 })
-          .filter((value) => !value.normalize("NFKC").includes("_")),
+        fc.oneof(
+          fc.string({ unit: "binary", maxLength: 40 }),
+          fc
+            .array(fc.constantFrom("oriya", "Oriya", "ଓଡ଼ିଆ", "_", "-", " ", "x"), { maxLength: 8 })
+            .map((parts) => parts.join("")),
+        ),
         (value) => {
           const once = normalizeSearch(value);
           expect(normalizeSearch(once)).toBe(once);
@@ -47,27 +50,24 @@ describe("normalizeSearch properties", () => {
     );
   });
 
-  it.fails(
-    "gives the same text when applied twice, for text with underscores (counterexamples: oriya_, _oriya, fullwidth oriya＿)",
-    () => {
-      fc.assert(
-        fc.property(
-          fc.constantFrom(
-            "oriya_",
-            "_oriya",
-            "x_oriya_y",
-            "oriya\uFF3F",
-            "\uFF3Foriya",
-            "oriya\uFE4D",
-          ),
-          (value) => {
-            const once = normalizeSearch(value);
-            expect(normalizeSearch(once)).toBe(once);
-          },
+  it("gives the same text when applied twice, for text with underscores (oriya_, _oriya, fullwidth oriya＿)", () => {
+    fc.assert(
+      fc.property(
+        fc.constantFrom(
+          "oriya_",
+          "_oriya",
+          "x_oriya_y",
+          "oriya\uFF3F",
+          "\uFF3Foriya",
+          "oriya\uFE4D",
         ),
-      );
-    },
-  );
+        (value) => {
+          const once = normalizeSearch(value);
+          expect(normalizeSearch(once)).toBe(once);
+        },
+      ),
+    );
+  });
 
   it("returns single-spaced text with no edge spaces", () => {
     fc.assert(
@@ -75,6 +75,7 @@ describe("normalizeSearch properties", () => {
         const out = normalizeSearch(value);
         expect(out).toBe(out.trim());
         expect(out).not.toMatch(/\s{2,}/);
+        expect(out).toMatch(/^[a-z0-9\u0B00-\u0B7F ]*$/);
       }),
       { numRuns: 500 },
     );

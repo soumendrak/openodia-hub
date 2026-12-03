@@ -44,23 +44,35 @@ describe("directory query properties", () => {
     );
   });
 
-  it.fails(
-    "returns text without edge whitespace after the length cap (counterexample: a, 79 spaces, b)",
-    () => {
-      fc.assert(
-        fc.property(
-          word,
-          fc.integer({ min: MAX_DIRECTORY_QUERY, max: MAX_DIRECTORY_QUERY + 20 }),
-          word,
-          (head, gap, tail) => {
-            const q = boundDirectoryQuery(`${head}${" ".repeat(gap - head.length)}${tail}`);
-            expect(q).toBe(q?.trim());
-          },
-        ),
-        { examples: [["a", MAX_DIRECTORY_QUERY, "b"]] },
-      );
-    },
-  );
+  it("returns text without edge whitespace after the length cap (a, 79 spaces, b)", () => {
+    fc.assert(
+      fc.property(
+        word,
+        fc.integer({ min: MAX_DIRECTORY_QUERY, max: MAX_DIRECTORY_QUERY + 20 }),
+        word,
+        (head, gap, tail) => {
+          const q = boundDirectoryQuery(`${head}${" ".repeat(gap - head.length)}${tail}`);
+          expect(q).toBe(q?.trim());
+        },
+      ),
+      { examples: [["a", MAX_DIRECTORY_QUERY, "b"]] },
+    );
+  });
+
+  it("keeps a short word whatever the amount of space around it", () => {
+    fc.assert(
+      fc.property(
+        word,
+        fc.integer({ min: 0, max: MAX_DIRECTORY_QUERY + 40 }),
+        fc.integer({ min: 0, max: MAX_DIRECTORY_QUERY + 40 }),
+        (head, before, after) => {
+          expect(boundDirectoryQuery(`${" ".repeat(before)}${head}${" ".repeat(after)}`)).toBe(
+            head,
+          );
+        },
+      ),
+    );
+  });
 
   it("validates any search object without throwing and keeps both keys present", () => {
     fc.assert(

@@ -43,7 +43,7 @@ function isKind(value: unknown): value is OrganizerKind {
 export function boundDirectoryQuery(value: unknown): string | undefined {
   const text = typeof value === "string" ? value : jsonText(value);
   if (text === undefined) return undefined;
-  const q = text.trim().slice(0, MAX_DIRECTORY_QUERY);
+  const q = text.trim().slice(0, MAX_DIRECTORY_QUERY).trimEnd();
   return normalizeSearch(q) !== "" ? q : undefined;
 }
 
