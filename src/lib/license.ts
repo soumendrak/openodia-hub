@@ -72,6 +72,9 @@ const SPDX: Record<string, string> = {
   vim: "Vim",
 };
 
+const LOOKUP = new Map<string, string>(Object.entries(SPDX));
+for (const canonical of Object.values(SPDX)) LOOKUP.set(canonical.toLowerCase(), canonical);
+
 /** Licenses that permit reuse in a paper or product without a share-alike or non-commercial clause. */
 const PERMISSIVE = new Set([
   "MIT",
@@ -111,7 +114,7 @@ export function normalizeSpdx(raw: string | null | undefined): string {
   if (!raw) return "";
   const key = raw.trim().toLowerCase();
   if (!key || key === "noassertion" || key === "other" || key === "unknown") return "";
-  return SPDX[key] ?? "";
+  return LOOKUP.get(key) ?? "";
 }
 
 /**

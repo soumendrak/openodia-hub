@@ -160,23 +160,36 @@ describe("licence properties", () => {
     );
   });
 
-  it.fails(
-    "canonicalises every table id to a value that canonicalises to itself (counterexamples: llama2, llama3, llama3.1, llama3.2, odbl, odc-by)",
-    () => {
-      fc.assert(
-        fc.property(fc.constantFrom(...unstableIds), (value) => {
-          const once = normalizeSpdx(value);
-          expect(normalizeSpdx(once)).toBe(once);
-        }),
-      );
-    },
-  );
+  it("canonicalises every table id to a value that canonicalises to itself (llama2, llama3, llama3.1, llama3.2, odbl, odc-by)", () => {
+    fc.assert(
+      fc.property(fc.constantFrom(...unstableIds), (value) => {
+        const once = normalizeSpdx(value);
+        expect(once).not.toBe("");
+        expect(normalizeSpdx(once)).toBe(once);
+      }),
+    );
+  });
 
-  it.fails("returns a string for every input (counterexample: __proto__)", () => {
+  it("returns a string for every input, including names Object.prototype has", () => {
     fc.assert(
       fc.property(fc.constantFrom("__proto__", "constructor", "toString", "valueOf"), (value) => {
         expect(typeof normalizeSpdx(value)).toBe("string");
       }),
+    );
+  });
+
+  it("gives the same id when applied twice, for any text and for the table ids", () => {
+    fc.assert(
+      fc.property(
+        fc.oneof(
+          fc.string({ maxLength: 20 }),
+          fc.constantFrom(...unstableIds, "__proto__", "Llama-3.1"),
+        ),
+        (value) => {
+          const once = normalizeSpdx(value);
+          expect(normalizeSpdx(once)).toBe(once);
+        },
+      ),
     );
   });
 
