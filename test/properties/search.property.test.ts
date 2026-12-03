@@ -35,7 +35,9 @@ describe("normalizeSearch properties", () => {
   it("gives the same text when applied twice, for text without underscores", () => {
     fc.assert(
       fc.property(
-        fc.string({ unit: "binary", maxLength: 40 }).filter((value) => !value.includes("_")),
+        fc
+          .string({ unit: "binary", maxLength: 40 })
+          .filter((value) => !value.normalize("NFKC").includes("_")),
         (value) => {
           const once = normalizeSearch(value);
           expect(normalizeSearch(once)).toBe(once);
@@ -46,13 +48,23 @@ describe("normalizeSearch properties", () => {
   });
 
   it.fails(
-    "gives the same text when applied twice, for text with underscores (counterexamples: oriya_, _oriya)",
+    "gives the same text when applied twice, for text with underscores (counterexamples: oriya_, _oriya, fullwidth oriya＿)",
     () => {
       fc.assert(
-        fc.property(fc.constantFrom("oriya_", "_oriya", "x_oriya_y"), (value) => {
-          const once = normalizeSearch(value);
-          expect(normalizeSearch(once)).toBe(once);
-        }),
+        fc.property(
+          fc.constantFrom(
+            "oriya_",
+            "_oriya",
+            "x_oriya_y",
+            "oriya\uFF3F",
+            "\uFF3Foriya",
+            "oriya\uFE4D",
+          ),
+          (value) => {
+            const once = normalizeSearch(value);
+            expect(normalizeSearch(once)).toBe(once);
+          },
+        ),
       );
     },
   );
