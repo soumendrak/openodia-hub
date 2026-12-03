@@ -17,14 +17,25 @@ const queryKey = fc.constantFrom(
 );
 const query = fc.array(fc.tuple(queryKey, fc.stringMatching(/^[a-z0-9]{0,4}$/)), { maxLength: 4 });
 
-const gdgUrl = fc
-  .tuple(slug, fc.boolean(), fc.boolean(), fc.option(slug, { nil: undefined }), query, fc.boolean())
-  .map(([id, trailing, upper, cohost, params, fragment]) => {
-    const host = upper ? "GDG.Community.Dev" : "gdg.community.dev";
-    const path = `/events/details/${id}${cohost ? `/cohost-${cohost}` : ""}${trailing ? "/" : ""}`;
-    const search = params.length ? `?${params.map(([k, v]) => `${k}=${v}`).join("&")}` : "";
-    return `https://${host}${path}${search}${fragment ? "#section" : ""}`;
-  });
+const gdgUrlFrom = (idArb: typeof slug) =>
+  fc
+    .tuple(
+      idArb,
+      fc.boolean(),
+      fc.boolean(),
+      fc.option(idArb, { nil: undefined }),
+      query,
+      fc.boolean(),
+    )
+    .map(([id, trailing, upper, cohost, params, fragment]) => {
+      const host = upper ? "GDG.Community.Dev" : "gdg.community.dev";
+      const path = `/events/details/${id}${cohost ? `/cohost-${cohost}` : ""}${trailing ? "/" : ""}`;
+      const search = params.length ? `?${params.map(([k, v]) => `${k}=${v}`).join("&")}` : "";
+      return `https://${host}${path}${search}${fragment ? "#section" : ""}`;
+    });
+
+const gdgUrl = gdgUrlFrom(slug);
+const shortGdgUrl = gdgUrlFrom(fc.constantFrom("a", "b", "c"));
 
 const keyOf = (url: string) => eventUrlKey(url);
 
@@ -44,6 +55,7 @@ describe("eventUrlKey properties", () => {
         const plain = `https://gdg.community.dev/events/details/${id}`;
         const noisy = `https://GDG.community.dev/events/details/${id}/cohost-${chapter}/?utm_source=x&fbclid=y&gclid=z#top`;
         expect(keyOf(noisy)).toBe(keyOf(plain));
+        expect(keyOf(`${plain}/`)).toBe(keyOf(plain));
       }),
       { numRuns: 300 },
     );
@@ -99,7 +111,11 @@ describe("eventUrlKey properties", () => {
 });
 
 describe("dedupeEventsByUrl properties", () => {
-  const items = fc.array(fc.record({ url: gdgUrl, tag: fc.integer() }), { maxLength: 20 });
+  const item = fc.record({ url: shortGdgUrl, tag: fc.integer() });
+  const items = fc.oneof(
+    fc.array(item, { maxLength: 3 }),
+    fc.array(item, { minLength: 4, maxLength: 20 }),
+  );
 
   it("keeps the first of each destination, in order, and is a no-op when repeated", () => {
     fc.assert(

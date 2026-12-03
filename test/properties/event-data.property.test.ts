@@ -57,18 +57,27 @@ describe("checked-in event data", () => {
 describe("parseEventDateRange properties", () => {
   const year = fc.integer({ min: 2020, max: 2035 });
   const month = fc.integer({ min: 0, max: 11 });
-  const dayOfMonth = fc.integer({ min: 1, max: 28 });
+  const dayOfMonth = fc.integer({ min: 1, max: 31 });
+  const daysInMonth = (y: number, m: number) => new Date(y, m + 1, 0).getDate();
 
   it("reads a single day as the same start and end day", () => {
     fc.assert(
       fc.property(year, month, dayOfMonth, (y, m, d) => {
+        fc.pre(d <= daysInMonth(y, m));
         const range = parseEventDateRange(`${d} ${MONTHS[m]} ${y}`, String(y));
         expect(day(range.start!)).toBe(
           `${y}-${String(m + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`,
         );
         expect(day(range.end!)).toBe(day(range.start!));
       }),
-      { numRuns: 300 },
+      {
+        numRuns: 300,
+        examples: [
+          [2024, 1, 29],
+          [2020, 0, 31],
+          [2026, 4, 31],
+        ],
+      },
     );
   });
 
@@ -81,6 +90,7 @@ describe("parseEventDateRange properties", () => {
         dayOfMonth,
         fc.constantFrom("-", "–", "—"),
         (y, m, a, b, dash) => {
+          fc.pre(a <= daysInMonth(y, m) && b <= daysInMonth(y, m));
           const [first, last] = a <= b ? [a, b] : [b, a];
           const range = parseEventDateRange(`${first}${dash}${last} ${MONTHS[m]} ${y}`, String(y));
           expect(range.start!.getDate()).toBe(first);
@@ -93,15 +103,21 @@ describe("parseEventDateRange properties", () => {
     );
   });
 
-  it("never ends a range before it starts when the months differ in the same year", () => {
+  it("reads a multi-month range in one year as the given start and end day and month", () => {
     fc.assert(
       fc.property(year, month, month, dayOfMonth, dayOfMonth, (y, m1, m2, d1, d2) => {
         fc.pre(m1 < m2);
+        fc.pre(d1 <= daysInMonth(y, m1) && d2 <= daysInMonth(y, m2));
         const range = parseEventDateRange(
           `${d1} ${MONTHS[m1]} - ${d2} ${MONTHS[m2]} ${y}`,
           String(y),
         );
-        expect(range.start!.getTime()).toBeLessThanOrEqual(range.end!.getTime());
+        expect(range.start!.getFullYear()).toBe(y);
+        expect(range.end!.getFullYear()).toBe(y);
+        expect(range.start!.getMonth()).toBe(m1);
+        expect(range.end!.getMonth()).toBe(m2);
+        expect(range.start!.getDate()).toBe(d1);
+        expect(range.end!.getDate()).toBe(d2);
       }),
       { numRuns: 300 },
     );
@@ -113,6 +129,7 @@ describe("parseEventDateRange properties", () => {
       fc.assert(
         fc.property(year, month, month, dayOfMonth, dayOfMonth, (y, m1, m2, d1, d2) => {
           fc.pre(m1 > m2);
+          fc.pre(d1 <= daysInMonth(y, m1) && d2 <= daysInMonth(y, m2));
           const range = parseEventDateRange(
             `${d1} ${MONTHS[m1]} - ${d2} ${MONTHS[m2]} ${y}`,
             String(y),
