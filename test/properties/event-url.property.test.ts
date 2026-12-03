@@ -78,36 +78,61 @@ describe("eventUrlKey properties", () => {
     );
   });
 
-  it.fails(
-    "gives the same key when applied to its own output for text that is not a URL (counterexample: 'a/ #b')",
-    () => {
-      fc.assert(
-        fc.property(fc.string({ maxLength: 12 }), (text) => {
-          expect(keyOf(keyOf(text))).toBe(keyOf(text));
-        }),
-        { numRuns: 1000, examples: [["a/ #b"]] },
-      );
-    },
-  );
+  it("gives the same key when applied to its own output for text that is not a URL ('a/ #b')", () => {
+    const pieces = fc
+      .array(fc.constantFrom("a", "b", "/", " ", "#", "?", "\n", "\t", "."), { maxLength: 10 })
+      .map((parts) => parts.join(""));
+    fc.assert(
+      fc.property(fc.oneof(fc.string({ maxLength: 12 }), pieces), (text) => {
+        expect(keyOf(keyOf(text))).toBe(keyOf(text));
+      }),
+      { numRuns: 1000, examples: [["a/ #b"]] },
+    );
+  });
 
-  it.fails(
-    "strips every cohost suffix, so two stacked suffixes give the same key as none (counterexample: /cohost-a/cohost-b)",
-    () => {
-      fc.assert(
-        fc.property(slug, slug, slug, (id, first, second) => {
-          const base = `https://gdg.community.dev/events/details/${id}`;
-          expect(keyOf(`${base}/cohost-${first}/cohost-${second}`)).toBe(keyOf(base));
+  it("strips every cohost suffix after the id, so stacked suffixes give the same key as none, also for ids that start with cohost-", () => {
+    const eventId = fc.oneof(
+      slug,
+      slug.map((value) => `cohost-${value}`),
+    );
+    fc.assert(
+      fc.property(
+        eventId,
+        fc.array(fc.tuple(fc.constantFrom("cohost-", "Cohost-", "COHOST-"), slug), {
+          minLength: 1,
+          maxLength: 3,
         }),
-        {
-          numRuns: 200,
-          examples: [
-            ["x", "a", "b"],
-            ["cohost-a", "b", "c"],
-          ],
+        fc.boolean(),
+        (id, chapters, trailing) => {
+          const base = `https://gdg.community.dev/events/details/${id}`;
+          const stacked = `${base}${chapters.map(([prefix, chapter]) => `/${prefix}${chapter}`).join("")}${trailing ? "/" : ""}`;
+          expect(keyOf(stacked)).toBe(keyOf(base));
+          expect(keyOf(base)).toBe(base);
         },
-      );
-    },
-  );
+      ),
+      {
+        numRuns: 300,
+        examples: [
+          [
+            "x",
+            [
+              ["cohost-", "a"],
+              ["cohost-", "b"],
+            ],
+            false,
+          ],
+          [
+            "cohost-a",
+            [
+              ["COHOST-", "b"],
+              ["cohost-", "c"],
+            ],
+            true,
+          ],
+        ],
+      },
+    );
+  });
 });
 
 describe("dedupeEventsByUrl properties", () => {

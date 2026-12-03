@@ -1,6 +1,7 @@
 import type { Event } from "../data/events/types";
 
 const TRACKING_QUERY_PARAMS = new Set(["dclid", "fbclid", "gclid", "mc_cid", "mc_eid", "msclkid"]);
+const COHOST_SUFFIX = /(?<!^\/events\/details)(?:\/cohost-[^/]+)+\/?$/i;
 const DESTINATION_CACHE_TTL_MS = 60 * 60 * 1000;
 const destinationCache = new Map<string, { destination: string; expiresAt: number }>();
 
@@ -34,7 +35,7 @@ export function eventUrlKey(rawUrl: string): string {
     url.hash = "";
 
     if (url.hostname.toLowerCase() === "gdg.community.dev") {
-      url.pathname = url.pathname.replace(/\/cohost-[^/]+\/?$/i, "");
+      url.pathname = url.pathname.replace(COHOST_SUFFIX, "");
     }
 
     if (url.pathname !== "/") {
@@ -50,7 +51,7 @@ export function eventUrlKey(rawUrl: string): string {
 
     return url.toString();
   } catch {
-    return trimmed.replace(/#.*$/, "").replace(/\/+$/, "");
+    return trimmed.replace(/#[\s\S]*$/, "").replace(/[\s/]+$/, "");
   }
 }
 
