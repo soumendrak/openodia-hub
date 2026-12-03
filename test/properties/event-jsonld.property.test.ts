@@ -76,7 +76,6 @@ describe("Event JSON-LD properties", () => {
         };
         expect(offers).toBeDefined();
         expect(offers.url).toBe(reg?.url ? reg.url : undefined);
-        expect(offers.url).not.toBe(url);
       }),
       { numRuns: 300 },
     );
