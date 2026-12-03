@@ -96,4 +96,30 @@ describe("mergeReviewedEvents properties", () => {
       { numRuns: 200 },
     );
   });
+
+  it("keeps the reviewed end date when a newer review keeps the same start date", () => {
+    fc.assert(
+      fc.property(second, fc.integer({ min: 1, max: 1000 }), (start, ahead) => {
+        const previous = event({
+          startDate: "2031-02-01",
+          endDate: "2031-02-02",
+          reviewedAt: stamp(start),
+          reviewedFields: ["startDate", "endDate"],
+          reviewedTimes: { startDate: stamp(start), endDate: stamp(start) },
+        });
+        const next = event({
+          startDate: "2031-02-01",
+          endDate: "2031-02-09",
+          reviewedAt: stamp(start + ahead),
+          reviewedFields: ["startDate"],
+          reviewedTimes: { startDate: stamp(start + ahead) },
+        });
+        const merged = mergeReviewedEvents(previous, next);
+        expect(merged.startDate).toBe("2031-02-01");
+        expect(merged.endDate).toBe("2031-02-02");
+        expect(merged.reviewedFields).toEqual(expect.arrayContaining(["startDate", "endDate"]));
+      }),
+      { numRuns: 200 },
+    );
+  });
 });
