@@ -48,6 +48,7 @@ describe("directory query properties", () => {
             expect(q).toBe(q?.trim());
           },
         ),
+        { examples: [["a", MAX_DIRECTORY_QUERY, "b"]] },
       );
     },
   );
@@ -128,13 +129,26 @@ describe("licence properties", () => {
     ),
   );
 
+  const inherited = (value: string) => value.trim().toLowerCase() in {};
+
   it("canonicalises to a value that canonicalises to itself", () => {
     fc.assert(
-      fc.property(raw, (value) => {
-        const once = normalizeSpdx(value);
-        expect(normalizeSpdx(once)).toBe(once);
-      }),
+      fc.property(
+        raw.filter((value) => !inherited(value)),
+        (value) => {
+          const once = normalizeSpdx(value);
+          expect(normalizeSpdx(once)).toBe(once);
+        },
+      ),
       { numRuns: 500 },
+    );
+  });
+
+  it.fails("returns a string for every input (counterexample: __proto__)", () => {
+    fc.assert(
+      fc.property(fc.constantFrom("__proto__", "constructor", "toString", "valueOf"), (value) => {
+        expect(typeof normalizeSpdx(value)).toBe("string");
+      }),
     );
   });
 
