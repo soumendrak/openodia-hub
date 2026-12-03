@@ -243,4 +243,22 @@ describe("resource id properties", () => {
       { numRuns: 300 },
     );
   });
+
+  it("does not treat a Hugging Face Space URL as a model id", () => {
+    fc.assert(
+      fc.property(segment, segment, (owner, name) => {
+        const urls = [
+          `https://huggingface.co/spaces/${name}`,
+          `https://www.huggingface.co/spaces/${name}`,
+          `https://hf.co/spaces/${name}`,
+          `https://huggingface.co/spaces/${owner}/${name}`,
+        ];
+        for (const url of urls) {
+          const ref = refFromUrl(url);
+          expect(ref).toBeNull();
+        }
+      }),
+      { numRuns: 300, examples: [["owner", "demo"]] },
+    );
+  });
 });

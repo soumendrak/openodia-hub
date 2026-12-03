@@ -95,26 +95,70 @@ describe("normalizeSearch properties", () => {
 });
 
 describe("searchDocuments properties", () => {
+  const tokenOf = (document: SearchDocument) =>
+    `${document.title} ${document.summary} ${document.keywords.join(" ")}`
+      .split(/\s+/)
+      .find((token) => token.length >= 3) ?? document.title.split(/\s+/)[0];
+
+  const catalog = (
+    query: string,
+    allowed: SearchKind[],
+    blocked: SearchKind[],
+  ): SearchDocument[] => {
+    const kinds = [...allowed, ...blocked];
+    return kinds.flatMap((kind) =>
+      [0, 1].map((n) => ({
+        id: `${kind}-${n}`,
+        kind,
+        title: `${query} ${kind} ${n}`,
+        summary: "",
+        url: "https://example.org/x",
+        keywords: [],
+      })),
+    );
+  };
+
   it("returns unique ids, best score first, within the limit and the kind filter", () => {
     fc.assert(
       fc.property(
-        fc.array(doc, { maxLength: 30 }),
         word,
-        fc.integer({ min: 1, max: 10 }),
-        fc.array(fc.constantFrom(...KINDS), { minLength: 1, maxLength: 3 }),
-        (documents, query, limit, kinds) => {
-          const results = searchDocuments(documents, query, { limit, kinds });
-          expect(results.length).toBeLessThanOrEqual(limit);
+        fc.uniqueArray(fc.constantFrom(...KINDS), { minLength: 2, maxLength: 4 }),
+        fc.integer({ min: 1, max: 3 }),
+        fc.integer({ min: 1, max: 2 }),
+        (query, kinds, limit, perKindLimit) => {
+          const allowed = kinds.slice(0, Math.ceil(kinds.length / 2));
+          const blocked = kinds.slice(allowed.length);
+          const documents = catalog(query, allowed, blocked);
+          expect(tokenOf(documents[0]!)).toBe(query);
+          const results = searchDocuments(documents, query, {
+            limit,
+            kinds: allowed,
+            perKindLimit,
+          });
+          const diversified = allowed.reduce(
+            (count, kind) =>
+              count + Math.min(documents.filter((d) => d.kind === kind).length, perKindLimit),
+            0,
+          );
+          expect(results.length).toBeGreaterThan(0);
+          expect(results.length).toBe(Math.min(limit, diversified));
           expect(new Set(results.map((r) => r.id)).size).toBe(results.length);
           for (const r of results) {
-            expect(kinds).toContain(r.kind);
+            expect(allowed).toContain(r.kind);
+            expect(blocked).not.toContain(r.kind);
             expect(r.score).toBeGreaterThan(0);
+          }
+          for (const kind of KINDS) {
+            expect(results.filter((r) => r.kind === kind).length).toBeLessThanOrEqual(perKindLimit);
           }
           const scores = results.map((r) => r.score);
           expect([...scores].sort((x, y) => y - x)).toEqual(scores);
         },
       ),
-      { numRuns: 300 },
+      {
+        numRuns: 300,
+        examples: [["odia", ["model", "dataset", "page"], 3, 2]],
+      },
     );
   });
 
@@ -147,6 +191,33 @@ describe("searchDocuments properties", () => {
         );
       }),
       { numRuns: 200 },
+    );
+  });
+
+  it("gives a zero score to a typo shorter than four letters that is not an exact or prefix match", () => {
+    fc.assert(
+      fc.property(
+        fc.stringMatching(/^[a-z]{3}$/),
+        fc.integer({ min: 0, max: 2 }),
+        fc.stringMatching(/^[a-z]$/),
+        (field, at, letter) => {
+          fc.pre(letter !== field[at]);
+          const typo = `${field.slice(0, at)}${letter}${field.slice(at + 1)}`;
+          fc.pre(typo !== field && typo !== "dog");
+          const document: SearchDocument = {
+            id: "x",
+            kind: "model",
+            title: `${field} dog`,
+            summary: "",
+            url: "https://example.org/x",
+            keywords: [],
+          };
+          fc.pre(!`${document.title} ${document.summary}`.includes(typo));
+          expect(scoreSearchDocument(document, typo)).toBe(0);
+          expect(searchDocuments([document], typo)).toEqual([]);
+        },
+      ),
+      { numRuns: 300, examples: [["cat", 0, "b"]] },
     );
   });
 
