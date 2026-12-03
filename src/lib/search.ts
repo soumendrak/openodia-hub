@@ -68,10 +68,10 @@ const ALIASES: ReadonlyArray<[RegExp, string]> = [
 ];
 
 export function normalizeSearch(value: string): string {
-  let normalized = value.normalize("NFKC").toLocaleLowerCase("en-US");
+  let normalized = value.normalize("NFKC").toLocaleLowerCase("en-US").replace(NON_WORD, " ");
   for (const [pattern, replacement] of ALIASES)
     normalized = normalized.replace(pattern, replacement);
-  return normalized.replace(NON_WORD, " ").trim().replace(/\s+/g, " ");
+  return normalized.trim().replace(/\s+/g, " ");
 }
 
 export function searchTokens(value: string): string[] {
