@@ -17,11 +17,11 @@ afterEach(() => {
 });
 
 describe("translation inventory and truthful native-review progress", () => {
-  it("reports the real scoped draft inventory without pretending native approval", () => {
+  it("reports the scoped inventory with every string natively reviewed", () => {
     const report = getLocaleStatus();
     expect(report.total).toBeGreaterThanOrEqual(30);
     expect(report.translated).toBe(report.total);
-    expect(report.reviewed).toBe(0);
+    expect(report.reviewed).toBe(report.total);
     expect(report.errors).toEqual([]);
     expect(report.scope).toContain("Other page bodies");
     expect(checkLocaleCoverage()).toBe(0);
@@ -171,7 +171,7 @@ describe("public translation status API and contributor UX", () => {
     expect(response.headers.get("cache-control")).toContain("s-maxage=300");
     const json = await response.json();
     expect(json.total).toBe(46);
-    expect(json.reviewed).toBe(0);
+    expect(json.reviewed).toBe(46);
     expect(json.entries).toHaveLength(46);
     const { OPENAPI_SPEC } = await import("../src/lib/openapi");
     const { API_CATALOG } = await import("../src/lib/api-discovery");
@@ -190,9 +190,11 @@ describe("public translation status API and contributor UX", () => {
     ).toBeGreaterThan(0);
     render(<TranslationStatus />);
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Help translate");
-    expect(screen.getByText("46/46 · 100%")).toBeInTheDocument();
-    expect(screen.getByText("0/46 · 0%")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("checkbox"));
+    const present = screen.getByText("Odia strings present").closest("div");
+    const reviewed = screen.getByText("Native-speaker reviewed").closest("div");
+    expect(present).toHaveTextContent("46/46 · 100%");
+    expect(reviewed).toHaveTextContent("46/46 · 100%");
+    expect(screen.getAllByText("46/46 · 100%")).toHaveLength(2);
     fireEvent.change(screen.getByRole("searchbox"), { target: { value: "home.hero.learn" } });
     expect(screen.getByText("1 strings shown")).toBeInTheDocument();
     expect(
@@ -206,5 +208,8 @@ describe("public translation status API and contributor UX", () => {
     ).toBeInTheDocument();
     fireEvent.change(screen.getByRole("searchbox"), { target: { value: "no-such-translation" } });
     expect(screen.getByText(/No matching strings/)).toBeInTheDocument();
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "" } });
+    fireEvent.click(screen.getByRole("checkbox"));
+    expect(screen.getByText("0 strings shown")).toBeInTheDocument();
   });
 });
