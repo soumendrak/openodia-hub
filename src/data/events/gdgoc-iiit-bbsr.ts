@@ -10,6 +10,30 @@ import type { Event } from "./types";
 export const gdgocIiitBbsrEvents: Omit<Event, "community">[] = [
   {
     year: "2026",
+    date: "1 Dec 2026",
+    title: "Hello, Android! – Build Your First App with Jetpack Compose",
+    url: "https://gdg.community.dev/events/details/google-gdg-on-campus-international-institute-of-information-technology-bhubaneswar-india-presents-hello-android-build-your-first-app-with-jetpack-compose/",
+    type: "Talk",
+    location: "IIIT Bhubaneswar",
+    startDate: "2026-12-01",
+    endDate: "2026-12-01",
+    description:
+      "Discover the inner workings of popular apps like Instagram and Netflix at an engaging App Development Session. Learn Android development with Kotlin and Jetpack Compose by building your first app. Join host Anshu Kumar on December 1st at 5:30 PM in CG08. Ensure Android Studio is set up on your laptop beforehand. Ideal for curious minds eager to explore app creation. Don't miss out!",
+  },
+  {
+    year: "2026",
+    date: "30 Nov 2026",
+    title: "Git & GitHub Essentials: Your First Leap into Version Control",
+    url: "https://gdg.community.dev/events/details/google-gdg-on-campus-international-institute-of-information-technology-bhubaneswar-india-presents-git-amp-github-essentials-your-first-leap-into-version-control/",
+    type: "Workshop",
+    location: "IIIT Bhubaneswar",
+    startDate: "2026-11-30",
+    endDate: "2026-11-30",
+    description:
+      "Join a beginner-friendly Git and GitHub session on November 30th at IIIT Bhubaneswar. Ideal for first-year students, it covers version control essentials and collaborative development. Learn Git commands and GitHub features through hands-on exercises. Bring your laptop and enthusiasm. Hosted by Preetika Mishra and team.",
+  },
+  {
+    year: "2026",
     date: "28 Oct 2026",
     title: "AI/ML Kickstart: From Fundamentals to Your First Machine Learning Model",
     url: "https://gdg.community.dev/events/details/google-gdg-on-campus-international-institute-of-information-technology-bhubaneswar-india-presents-aiml-kickstart-from-fundamentals-to-your-first-machine-learning-model/",
