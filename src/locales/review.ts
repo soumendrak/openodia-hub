@@ -156,8 +156,10 @@ export const ODIA_REVIEWS: Record<
     reviewedAt: "2026-12-04",
   },
   "home.hero.description": {
-    english: "A language carries a world within it. Discover the people, open tools, and ideas helping Odia flourish in the digital age.",
-    translation: "ଗୋଟିଏ ଭାଷା ନିଜ ଭିତରେ ଏକ ଦୁନିଆ ଧାରଣ କରେ। ଡିଜିଟାଲ୍ ଯୁଗରେ ଓଡ଼ିଆକୁ ଆଗକୁ ନେଉଥିବା ଲୋକ, ମୁକ୍ତ ଉପକରଣ ଓ ଚିନ୍ତାଧାରା ସହ ପରିଚିତ ହୁଅନ୍ତୁ।",
+    english:
+      "A language carries a world within it. Discover the people, open tools, and ideas helping Odia flourish in the digital age.",
+    translation:
+      "ଗୋଟିଏ ଭାଷା ନିଜ ଭିତରେ ଏକ ଦୁନିଆ ଧାରଣ କରେ। ଡିଜିଟାଲ୍ ଯୁଗରେ ଓଡ଼ିଆକୁ ଆଗକୁ ନେଉଥିବା ଲୋକ, ମୁକ୍ତ ଉପକରଣ ଓ ଚିନ୍ତାଧାରା ସହ ପରିଚିତ ହୁଅନ୍ତୁ।",
     reviewer: "Pradipta Ray",
     reviewedAt: "2026-12-04",
   },
@@ -198,8 +200,10 @@ export const ODIA_REVIEWS: Record<
     reviewedAt: "2026-12-04",
   },
   "home.opening.description": {
-    english: "From the words we grew up with to the things we have yet to build. OpenOdia is a guide to the resources and communities making new possibilities in our language.",
-    translation: "ପିଲାଦିନରୁ ଶୁଣିଆସିଥିବା ଶବ୍ଦରୁ ଆରମ୍ଭ କରି ଆମେ ଆଗକୁ ଗଢ଼ିବାକୁ ଥିବା ଜିନିଷ ପର୍ଯ୍ୟନ୍ତ। ଆମ ଭାଷାରେ ନୂଆ ସମ୍ଭାବନା ସୃଷ୍ଟି କରୁଥିବା ସମ୍ବଳ ଓ ଗୋଷ୍ଠୀକୁ ଖୋଜିବା ପାଇଁ OpenOdia ଏକ ପଥପ୍ରଦର୍ଶକ।",
+    english:
+      "From the words we grew up with to the things we have yet to build. OpenOdia is a guide to the resources and communities making new possibilities in our language.",
+    translation:
+      "ପିଲାଦିନରୁ ଶୁଣିଆସିଥିବା ଶବ୍ଦରୁ ଆରମ୍ଭ କରି ଆମେ ଆଗକୁ ଗଢ଼ିବାକୁ ଥିବା ଜିନିଷ ପର୍ଯ୍ୟନ୍ତ। ଆମ ଭାଷାରେ ନୂଆ ସମ୍ଭାବନା ସୃଷ୍ଟି କରୁଥିବା ସମ୍ବଳ ଓ ଗୋଷ୍ଠୀକୁ ଖୋଜିବା ପାଇଁ OpenOdia ଏକ ପଥପ୍ରଦର୍ଶକ।",
     reviewer: "Pradipta Ray",
     reviewedAt: "2026-12-04",
   },

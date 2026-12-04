@@ -85,8 +85,10 @@ try {
             .filter({ hasText: locale === "or" ? "ଆମ ଭାଷା" : "Our language" })
             .waitFor();
         } else {
-          await page.getByText("46/46 · 100%", { exact: true }).waitFor();
-          await page.getByText("0/46 · 0%", { exact: true }).waitFor();
+          const present = page.locator("dl > div").filter({ hasText: "Odia strings present" });
+          const reviewed = page.locator("dl > div").filter({ hasText: "Native-speaker reviewed" });
+          await present.getByText("46/46 · 100%", { exact: true }).waitFor();
+          await reviewed.getByText("46/46 · 100%", { exact: true }).waitFor();
           await page.getByRole("searchbox", { name: "Find a string" }).fill("home.hero.learn");
           await page.getByText("1 strings shown", { exact: true }).waitFor();
           assert.equal(
@@ -96,11 +98,12 @@ try {
           // The browser's language must not change English/key search case folding.
           await page.getByRole("searchbox").fill("NAV.THEME.ARIA");
           await page.getByText("1 strings shown", { exact: true }).waitFor();
-          await page.getByRole("checkbox").check();
           await page.getByRole("searchbox").fill("no-such-key");
           await page.getByText("No matching strings. Clear the search or review filter.").waitFor();
           await page.getByRole("searchbox").fill("");
           await page.getByText("46 strings shown", { exact: true }).waitFor();
+          await page.getByRole("checkbox").check();
+          await page.getByText("0 strings shown", { exact: true }).waitFor();
         }
         await page.addScriptTag({ path: require.resolve("axe-core/axe.min.js") });
         for (const width of [320, 390, 768, 1280]) {
@@ -158,7 +161,7 @@ try {
       const report = await response.json();
       assert.equal(report.total, 46);
       assert.equal(report.translated, 46);
-      assert.equal(report.reviewed, 0);
+      assert.equal(report.reviewed, 46);
       assert.deepEqual(report.errors, []);
       assert.equal(report.entries.length, 46);
       await page.goto(`${origin}/playground`);
