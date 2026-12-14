@@ -174,7 +174,7 @@ export const ORGANIZERS = [
     description: "Google Developer Group on Campus at ITER, SOA University.",
     region: "Bhubaneswar",
     kind: "student-community",
-    collectionMode: "automated",
+    collectionMode: "archive-only",
     officialLinks: [
       official(
         "Official chapter",
@@ -189,7 +189,7 @@ export const ORGANIZERS = [
     description: "Google Developer Group on Campus at VSSUT in Burla.",
     region: "Burla / Sambalpur",
     kind: "student-community",
-    collectionMode: "automated",
+    collectionMode: "archive-only",
     officialLinks: [
       official(
         "Official chapter",

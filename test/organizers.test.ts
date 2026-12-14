@@ -35,7 +35,7 @@ describe("organizer identity registry", () => {
   it("is internally valid and keeps every collection mode distinct", () => {
     expect(validateOrganizerRegistry(ORGANIZERS)).toEqual([]);
     const usedModes = new Set(ORGANIZERS.map((organizer) => organizer.collectionMode));
-    expect([...usedModes].sort()).toEqual(["automated", "manual", "partial"]);
+    expect([...usedModes].sort()).toEqual(["archive-only", "automated", "manual", "partial"]);
     expect(COLLECTION_MODES).toEqual(["automated", "partial", "manual", "archive-only"]);
   });
 
