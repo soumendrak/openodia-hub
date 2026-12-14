@@ -98,8 +98,8 @@ describe("event crawler orchestration", () => {
           );
         }
         if (url.includes("international-institute")) return new Response(nextData([]));
-        if (url.includes("institute-of-technical")) return new Response("changed markup");
-        if (url.includes("veer-surendra")) return new Response("gone", { status: 404 });
+        if (url.includes("giet-university")) return new Response("changed markup");
+        if (url.includes("birla-global")) return new Response("gone", { status: 404 });
         if (url.includes("national-institute-of-technology")) {
           return new Response("temporary", { status: 503 });
         }
