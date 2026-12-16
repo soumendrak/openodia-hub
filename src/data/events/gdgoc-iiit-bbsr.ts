@@ -13,12 +13,16 @@ export const gdgocIiitBbsrEvents: Omit<Event, "community">[] = [
     date: "1 Dec 2026",
     title: "Hello, Android! – Build Your First App with Jetpack Compose",
     url: "https://gdg.community.dev/events/details/google-gdg-on-campus-international-institute-of-information-technology-bhubaneswar-india-presents-hello-android-build-your-first-app-with-jetpack-compose/",
-    type: "Talk",
+    type: "Workshop",
     location: "IIIT Bhubaneswar",
     startDate: "2026-12-01",
     endDate: "2026-12-01",
     description:
       "Discover the inner workings of popular apps like Instagram and Netflix at an engaging App Development Session. Learn Android development with Kotlin and Jetpack Compose by building your first app. Join host Anshu Kumar on December 1st at 5:30 PM in CG08. Ensure Android Studio is set up on your laptop beforehand. Ideal for curious minds eager to explore app creation. Don't miss out!",
+    attendance: {
+      policy: "unknown",
+      note: "The organizer page asks attendees to bring a laptop with Android Studio but states no audience, fee or registration terms.",
+    },
   },
   {
     year: "2026",
@@ -31,6 +35,10 @@ export const gdgocIiitBbsrEvents: Omit<Event, "community">[] = [
     endDate: "2026-11-30",
     description:
       "Join a beginner-friendly Git and GitHub session on November 30th at IIIT Bhubaneswar. Ideal for first-year students, it covers version control essentials and collaborative development. Learn Git commands and GitHub features through hands-on exercises. Bring your laptop and enthusiasm. Hosted by Preetika Mishra and team.",
+    attendance: {
+      policy: "eligibility",
+      note: "The organizer designs the session for first-year students, who must bring a laptop, a GitHub account and Git installed.",
+    },
   },
   {
     year: "2026",

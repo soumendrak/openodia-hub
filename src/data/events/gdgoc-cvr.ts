@@ -18,6 +18,10 @@ export const gdgocCvrEvents: Omit<Event, "community">[] = [
     endDate: "2027-01-01",
     description:
       "Join the GDG Competitive Coding Group's daily coding challenge on LeetCode this Thursday! Enhance your problem-solving and coding skills with community support and guidance. Perfect for those looking to improve their DSA knowledge and logical reasoning. Participate to build consistency and confidence in coding. Don't miss out—let's solve, learn, and grow together!",
+    attendance: {
+      policy: "unknown",
+      note: "The organizer shares one LeetCode question each day in a WhatsApp group and states no audience, fee or registration terms.",
+    },
   },
   // auto-crawled
   {
