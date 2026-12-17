@@ -9,6 +9,17 @@ import type { Event } from "./types";
 export const gdgocBirlaGlobalEvents: Omit<Event, "community">[] = [
   {
     year: "2026",
+    date: "13 Oct 2026",
+    title: "Getting Started with GDG: An Introductory Session",
+    url: "https://gdg.community.dev/events/details/google-gdg-on-campus-birla-global-university-bhubaneswar-india-presents-getting-started-with-gdg-an-introductory-session/",
+    type: "Talk",
+    startDate: "2026-10-13",
+    endDate: "2026-10-13",
+    description:
+      "Join the online session to discover Google Developer Groups (GDG), where tech enthusiasts can explore the GDG community's vision, initiatives, and opportunities. Engage in events, workshops, and collaborations while connecting with fellow developers and enhancing your skills in the evolving tech ecosystem.",
+  },
+  {
+    year: "2026",
     date: "3 Apr 2026",
     title: "Mastering Backend with JavaScript",
     url: "https://gdg.community.dev/events/details/google-gdg-on-campus-birla-global-university-bhubaneswar-india-presents-mastering-backend-with-javascript/",
