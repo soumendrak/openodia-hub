@@ -10,7 +10,7 @@ const ODIASLM_PAPER = "https://doi.org/10.5281/zenodo.24167433";
 const ODIASLM_BASE_TERMS =
   "Licensed under CC-BY-NC-4.0 for academic, research, and non-commercial use. Commercial deployments require a separate Commercial License from the author (arunjmisra2273).";
 
-const CURATED_MODELS = new Map<string, ModelLicenseNote>([
+const CURATED_MODELS = new Map<string, ModelLicenseNote | undefined>([
   [
     "arunjmisra2273/OdiaSLM-60M-Base",
     {
@@ -39,6 +39,8 @@ const CURATED_MODELS = new Map<string, ModelLicenseNote>([
       paperUrl: ODIASLM_PAPER,
     },
   ],
+  ["aksabar/whisper-medium-odia-c1", undefined],
+  ["folabs/Qwen3-TTS-12Hz-1.7B-Base-Odia", undefined],
 ]);
 
 export const CURATED_MODEL_IDS: readonly string[] = [...CURATED_MODELS.keys()];
